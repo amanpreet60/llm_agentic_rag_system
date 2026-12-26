@@ -1,53 +1,38 @@
-# RAG Pipeline — Retrieval-Augmented Generation Module
+# Agentic RAG Pipeline for Q&A
 
-## Overview
-The **RAG Pipeline** (Retrieval-Augmented Generation) combines **document search** with **AI text generation**.  
-It allows applications to **find relevant information** from documents or APIs and **generate accurate, context-aware answers**.  
+Ask a question and get an answer drawn from Wikipedia, with links to the articles used.
 
-The pipeline is fast, accurate, and avoids duplicate results, making it ideal for:
-- Q&A systems  
-- AI assistants  
-- Knowledge search tools  
+## How it works
 
-## Features
-- Retrieve relevant information from documents or APIs  
-- Embed text into vector databases for fast search  
-- Generate AI responses using large language models  
-- Keep knowledge up-to-date with real-time sources like Wikipedia  
+1. Searches Wikipedia for a topic and downloads the article text, with timeouts and retries.
+2. Splits the text into chunks (900 characters, 120 overlap) and embeds them with `all-MiniLM-L6-v2`.
+3. Drops near-duplicate chunks (cosine similarity of 0.85 or higher).
+4. Indexes the rest in Chroma and retrieves 4 chunks with maximal marginal relevance (MMR), which trades some relevance for variety.
+5. Sends those chunks to Llama 3.1 8B Instruct, which is told to answer only from that context.
 
-## Technologies Used
-- **Hugging Face Inference API** – AI text generation  
-- **LangChain** – Document embeddings and vectorstore management  
-- **Chroma** – Persistent vector database  
-- **Wikipedia REST API** – Real-time information retrieval  
-- **Sentence Transformers** – Semantic text embeddings  
+## App and notebook
 
----
+| | `app.py` (Streamlit) | `rag_pipeline.ipynb` |
+|---|---|---|
+| Wikipedia retrieval and answers | Yes | Yes |
+| Links to sources | Yes | No |
+| LLM router that decides whether to retrieve | No | Yes |
+| Conversation history | No | Yes |
+| PDF loading | No | Yes |
 
-## Features
+## Run it
 
-- **Dynamic Knowledge Retrieval**: Automatically decides whether a query requires external knowledge.  
-- **Wikipedia Integration**: Fetches and parses high-quality Wikipedia articles.  
-- **Text Chunking**: Splits documents into semantically meaningful chunks using `RecursiveCharacterTextSplitter`.  
-- **Semantic Embeddings**: Generates embeddings with `all-MiniLM-L6-v2` for high-quality similarity search.  
-- **Near-Duplicate Filtering**: Removes redundant document chunks to optimize vector storage and retrieval.  
-- **Vector Database Persistence**: Stores embeddings in Chroma for scalable, repeatable queries.  
-- **LLM Answer Generation**: Generates precise answers using **Meta-LLaMA 3.1 Instruct**, conditioned on retrieved context.  
-- **Modular Design**: Easy to integrate in **Python projects**, **chatbots**, or **knowledge-driven AI systems**.
+You need a [Hugging Face token](https://huggingface.co/settings/tokens).
 
----
+```bash
+git clone https://github.com/amanpreet60/llm_agentic_rag_system.git
+cd llm_agentic_rag_system
+pip install -r requirements.txt
+export HF_TOKEN=your_token
+streamlit run app.py
+```
 
-## Tech Stack
+## Limitations
 
-| Component | Purpose |
-|-----------|---------|
-| Python 3.11 | Core language |
-| Hugging Face InferenceClient | LLM inference |
-| LangChain Core & Community Modules | Document handling & embeddings |
-| Chroma VectorStore | Persistent semantic search |
-| Sentence Transformers | High-quality embeddings (`all-MiniLM-L6-v2`) |
-| Wikipedia REST & Action APIs | Real-time knowledge source |
-| Transformers | Optional LLM alternatives |
-
----
-
+- The Chroma index is in memory, so it is rebuilt each time the app restarts.
+- The notebook's faithfulness score only checks word overlap with the retrieved text. It is a rough check, not a real evaluation.
